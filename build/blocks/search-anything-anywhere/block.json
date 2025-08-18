@@ -1,0 +1,32 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "search-anything-anywhere/search-form",
+  "title": "Search Anything Anywhere Search Form",
+  "category": "widgets",
+  "icon": "search",
+  "description": "A Search Anything Anywhere form with advanced filtering options.",
+  "keywords": [
+    "search",
+    "search-anything-anywhere",
+    "form"
+  ],
+  "supports": {
+    "align": [
+      "left",
+      "center",
+      "right"
+    ],
+    "html": false,
+    "inserter": true
+  },
+  "attributes": {
+    "placeholder": {
+      "type": "string",
+      "default": "Search..."
+    }
+  },
+  "textdomain": "search-anything-anywhere",
+  "editorScript": "search-anything-anywhere-search-block",
+  "style": "search-anything-anywhere-search-block-style"
+}
