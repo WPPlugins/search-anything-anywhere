@@ -3,7 +3,7 @@
 Plugin Name: Search Anything Anywhere
 Plugin URI: https://blog.senthilprabu.in/portfolio/search-anything-anywhere
 Description: Search and filter anything, anywhere — posts, fields, taxonomies, and more.
-Version: 1.0.0
+Version: 1.0.1
 Author: Senthilprabu Ponnusamy
 Author URI: https://www.senthilprabu.in
 License: GPLv3 or later
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Define URL & PATH Constants.
  */
-define( 'SEARCH_ANYTHING_ANYWHERE_VERSION', '1.0.0' );
+define( 'SEARCH_ANYTHING_ANYWHERE_VERSION', '1.0.1' );
 define( 'SEARCH_ANYTHING_ANYWHERE_URI', plugins_url( '/src/', __FILE__ ) );
 define( 'SEARCH_ANYTHING_ANYWHERE_PATH', plugin_dir_path( __FILE__ ) . 'src/' );
 
