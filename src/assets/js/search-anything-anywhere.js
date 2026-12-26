@@ -1,91 +1,58 @@
-jQuery(function ($) {
-  /**
-   * Initialize Select2 for Search Anything Anywhere filters.
-   * This function applies Select2 to all elements with the class 'search-anything-anywhere-select2'.
-   * It sets a placeholder from the data attribute, prevents dropdown from opening on unselect,
-   * and handles the opening event to block it if triggered by an unselect action.
-   */
-  function initSelect2() {
-    $('.search-anything-anywhere-select2').each(function () {
-      $(this)
-        .select2({
-          placeholder: $(this).data('placeholder'),
-          allowClear: false,
-          width: '10%'
-        })
-        .on('select2:unselecting', function () {
-          // Prevent dropdown from opening on clear
-          $(this).data('unselecting', true);
-        })
-        .on('select2:open', function (e) {
-          // Block open if triggered by unselect
-          if ($(this).data('unselecting')) {
-            e.preventDefault();
-            $(this).data('unselecting', false);
-            $(this).select2('close');
-          }
-        });
-    });
-  }
-  initSelect2();
-
-  // Handle reset button
-  $('.search-anything-anywhere-reset').on('click', function () {
-    const $form = $(this).closest('form');
-    $form.find('input[name="s"]').val('');
-    $form.find('.search-anything-anywhere-select2').val(null).trigger('change');
-
-    if (
-      typeof window.searchAnythingAnywhereAjax === 'undefined' ||
-      !window.searchAnythingAnywhereAjax.home_url
-    ) {
-      return;
+function enhanceFilter(filter) {
+  const summary = filter.querySelector('summary');
+  const count = summary.querySelector('span');
+  filter.addEventListener('change', () => {
+    const total = filter.querySelectorAll('input:checked').length;
+    count.textContent = total ? `(${total})` : '';
+  });
+  filter.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && filter.open) {
+      event.preventDefault();
+      filter.open = false;
+      summary.focus();
     }
-
-    // Redirect to base URL
-    let baseUrl = window.location.pathname;
-    const postType = $form.find('input[name="post_type"]').val() || 'any';
-    if (baseUrl.match(/\/search\/.*/)) {
-      if (postType === 'post' || postType === 'any') {
-        baseUrl = window.searchAnythingAnywhereAjax.home_url;
-      } else {
-        baseUrl = window.searchAnythingAnywhereAjax.home_url + postType + '/';
-      }
-    }
-    window.location.assign(baseUrl);
   });
 
-  // Handle form submission for friendly URLs
-  $(
-    '.search-anything-anywhere-search-form form.search-anything-anywhere-search'
-  ).on('submit', function (e) {
-    if (
-      typeof window.searchAnythingAnywhereAjax === 'undefined' ||
-      !window.searchAnythingAnywhereAjax.home_url
-    ) {
-      return;
-    }
+  const search = filter.querySelector('input[type="search"]');
+  if (!search) return;
+  const labels = filter.querySelectorAll('label');
+  const empty = filter.querySelector('[role="status"]');
+  search.hidden = false;
+  search.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') event.preventDefault();
+  });
+  search.addEventListener('input', () => {
+    const query = search.value.trim().toLocaleLowerCase();
+    let matches = 0;
+    labels.forEach((label) => {
+      label.hidden = !label.textContent.toLocaleLowerCase().includes(query);
+      if (!label.hidden) matches++;
+    });
+    empty.hidden = matches > 0;
+  });
+}
 
-    if (window.searchAnythingAnywhereAjax.enable_friendly_urls) {
-      e.preventDefault();
-      const $form = $(this);
-      const searchTerm = $form.find('input[name="s"]').val().trim() || 'any';
-      let taxonomies = [];
-      $form.find('.search-anything-anywhere-select2').each(function () {
-        const $select = $(this);
-        const values = $select.val() || [];
-        taxonomies = taxonomies.concat(values);
-      });
-      const taxUrl = taxonomies.length ? '/' + taxonomies.join('+') : '';
-      const postType = $form.find('input[name="post_type"]').val() || 'any';
-      const newUrl =
-        window.searchAnythingAnywhereAjax.home_url +
-        'search/' +
-        encodeURIComponent(searchTerm) +
-        '/' +
-        encodeURIComponent(postType) +
-        taxUrl;
-      window.location.assign(newUrl);
+document.querySelectorAll('form.search-anything-anywhere-search').forEach((form) => {
+  form.querySelectorAll('.saa-filter').forEach(enhanceFilter);
+  if (!form.dataset.friendly) return;
+
+  form.addEventListener('submit', (event) => {
+    const data = new FormData(form);
+    const term = data.get('s').trim();
+    // Use native GET when the legacy path cannot represent the input.
+    if (data.has('post_type[]') || ['any', '.', '..'].includes(term) || /[/\\]/.test(term)) return;
+
+    const type = data.get('post_type') || 'any';
+    const slugs = Array.from(form.querySelectorAll('input:checked'), (box) => box.value);
+    // A bare slug cannot identify which of two matching taxonomies was checked.
+    if (slugs.length) {
+      const selected = new Set(slugs);
+      const boxes = form.querySelectorAll('input[type="checkbox"]');
+      if (Array.from(boxes).filter((box) => selected.has(box.value)).length > selected.size) return;
     }
+    const path = [encodeURIComponent(term || 'any'), encodeURIComponent(type)];
+    if (slugs.length) path.push(slugs.join('+'));
+    event.preventDefault();
+    window.location.assign(form.dataset.friendly + path.join('/'));
   });
 });

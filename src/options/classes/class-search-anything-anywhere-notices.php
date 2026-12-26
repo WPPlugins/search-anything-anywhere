@@ -13,7 +13,6 @@ class Search_Anything_Anywhere_Notices {
 		add_action( 'wp_ajax_search_anything_anywhere_dismiss_activation_notice', array( $this, 'dismiss_activation_notice' ) );
 		add_action( 'wp_ajax_search_anything_anywhere_dismiss_permalink_notice', array( $this, 'dismiss_permalink_notice' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_scripts' ) );
-		Search_Anything_Anywhere::debug_log( 'init', 'Search_Anything_Anywhere_Notices registered' );
 	}
 
 	/**

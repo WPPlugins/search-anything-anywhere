@@ -1,298 +1,112 @@
 === Search Anything Anywhere ===
 Contributors: iamsenthilprabu
 Donate link: https://www.paypal.me/senthilprabu
-Tags: search, taxonomy, filters, friendly urls, sorting
-Requires at least: 5.6
-Tested up to: 6.8
-Stable tag: 1.0.1
+Tags: search, taxonomy, filters, custom fields, sorting
+Requires at least: 6.6
+Requires PHP: 7.4
+Tested up to: 7.2
+Stable tag: 1.1.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Supercharge your WordPress search—find posts, custom fields, taxonomies, and more with advanced filtering and friendly URLs.
+Add filters to WordPress search so visitors can narrow results by category, tag or custom taxonomy. Search selected custom fields too.
 
 == Description ==
 
-**Search Anything Anywhere** is a powerful, flexible WordPress plugin that transforms your site’s search experience. Instantly enable:
+Help visitors find a post, page or guide even when they remember only a few details. Add filters to the core WordPress Search block or place the Search Anything Anywhere block on a page of your choice.
 
-- Advanced Custom Fields (ACF) search
-- Taxonomy-based search and filtering (categories, tags, custom taxonomies)
-- Clean, SEO-friendly URLs for search queries
-- Automatic replacement of the default WordPress Search block
-- Flexible sorting (relevance, date, title)
-- Intuitive admin settings for easy configuration
+For example, someone planning a summer walk could search for **lake**, choose **Alpine Hikes** and **Day Hikes**, then select **Summer**. The results include posts in either category that also have the Summer tag.
 
-Ideal for blogs, portfolios, e-commerce, and any site where users need to find content quickly and precisely.
+= What you can do =
 
-== Features ==
+* **Choose your filters.** Show categories, tags or public custom taxonomies. Visitors can select several options and reset the search in one step.
+* **Search beyond the title and content.** Include public term names and specific custom fields, such as a region or trail name.
+* **Control the results.** Sort by relevance, date or title. Choose which post types to search from the homepage and optionally require a featured image.
+* **Show post counts.** Sort filter options by name or count. The plugin caches counts and can refresh them when content changes.
+* **Share a filtered search.** Enable friendly URLs so readers can bookmark a search or send someone the same results.
 
-- **ACF Search:** Search inside Advanced Custom Fields content.
-- **Taxonomy Search & Filtering:** Filter by categories, tags, or custom taxonomies via dropdowns or URLs.
-- **Friendly URLs:** Clean URLs like `/search/term/category+genre`.
-- **Taxonomy Priority:** Set priority to resolve ambiguous term slugs.
-- **Custom Sorting:** Sort results by relevance, date, or title.
-- **Flexible Settings:** Configure post types, taxonomies, and display options in the admin.
+The form adapts to smaller screens and works with a keyboard. It uses native controls, loads its public assets only where the form appears and requires no frontend jQuery or Select2.
+
+= Privacy and dependencies =
+
+WordPress processes searches on your site. The plugin requires no external search service, API key or additional account. Custom-field search is optional. Only list fields whose values are safe for visitors to discover across all searchable post types.
 
 == Installation ==
 
-= WordPress Admin =
-
-1. Download `search-anything-anywhere-x.x.x.zip`.
-2. Go to **Plugins > Add New** in your dashboard.
-3. Click **Upload Plugin**, select the ZIP, and click **Install Now**.
-4. Click **Activate Plugin**.
-
-= Manual =
-
-1. Extract the ZIP to `search-anything-anywhere`.
-2. Upload to `/wp-content/plugins/`.
-3. Activate via **Plugins** in the dashboard.
-
-= Composer =
-
-1. Run `composer require wpackagist-plugin/search-anything-anywhere`.
-2. The plugin will be installed to `wp-content/plugins/`.
-3. Activate via **Plugins** in the dashboard.
-
-== Usage ==
-
-1. **Replace the WordPress Search Form:** The plugin can automatically replace the default search form.
-2. **Add the Block:** Insert the **Search Anything Anywhere** block in the block editor.
-3. **Customize Settings:** Adjust filters, taxonomies, and display options under **Settings > Search**.
-4. **Use Enhanced Search:** Enjoy advanced search, filtering, and sorting on your site.
-
-No coding required—just install, configure, and go!
-
-== Options ==
-
-Access plugin settings at **Settings > Search**. Tabs include:
-
-**General** | **Display** | **Taxonomies** | **Miscellaneous**
-
-= General Tab =
-
-- **ACF Search:** Include ACF fields in search.
-- **Taxonomy Search:** Search inside taxonomy terms.
-- **Show Taxonomy Filters:** Enable taxonomy filter dropdowns.
-- **Friendly URLs:** Enable clean, SEO-friendly search URLs.
-- **Replace Search Form:** Automatically swap the default search form.
-
-= Display Tab =
-
-- **Show Term Counts:** Display post counts in taxonomy filters.
-- **Context-Aware Placeholder:** Dynamic placeholder text based on page context.
-- **Exclude Posts Without Images:** Hide posts without featured images.
-- **Taxonomy Filter Sorting:** Alphabetical or by count.
-- **Search Result Sorting:** Choose default sort order.
-
-= Taxonomies Tab =
-
-- **Taxonomy Dropdowns:** Select taxonomies for filter dropdowns.
-- **Taxonomy Priority:** Set order to resolve ambiguous slugs.
-
-= Miscellaneous Tab =
-
-- **Homepage Post Types:** Choose post types for homepage search.
-- **Cache Settings:** Control caching for term counts; enable automatic invalidation or clear cache manually.
-- **Debug Logging:** Enable detailed logs (requires WP_DEBUG and WP_DEBUG_LOG).
+1. Check that the site runs WordPress 6.6 or later and PHP 7.4 or later.
+2. Install Search Anything Anywhere from Plugins > Add New Plugin, or upload the built search-anything-anywhere.zip.
+3. Activate the plugin. Open Settings > Search to configure it.
+4. If you use friendly URLs, save Settings > Permalinks once after activation or upgrade.
+5. Insert the Search Anything Anywhere block, or leave the core Search block replacement enabled.
 
 == Frequently Asked Questions ==
 
-= Does it support custom post types? =
-Yes, all publicly queryable custom post types are supported.
+= Can I keep my existing Search block? =
 
-= How do I troubleshoot? =
-- Enable Debug Logging in plugin settings.
-- Enable debugging in `wp-config.php`:
-  ```
-  define( 'WP_DEBUG', true );
-  define( 'WP_DEBUG_LOG', true );
-  ```
-- Check `wp-content/debug.log` for errors.
+Yes. By default the plugin replaces the core Search block on the public site. To choose individual placements, turn off replacement under **Settings > Search > General** and insert the **Search Anything Anywhere** block. Custom theme search forms may work differently.
 
-== Changelog ==
+= Do I need Advanced Custom Fields (ACF)? =
 
-= 1.0.1 =
-* [1.0.1](https://github.com/SP-WordPress/search-anything-anywhere/compare/v1.0.0...v1.0.1) (2025-08-24)
-* Bug Fixes
-* **dependencies:** update dependencies 
-* **dependencies:** update dependencies 
-* **lintrc:** remove PHPSTAN from the PHP mapping configuration 
-* **lintrc:** update linting tool behavior and add composer verify 
-* **package:** add npm-package-json-lint and config for validation 
-* **package:** add npm-package-json-lint to depcheck ignores 
-* **package:** remove repository field from composer.json 
-* **package:** restore license field and clean up scripts section 
-* **readme:** reorder screenshot descriptions for clarity 
-* **release:** update dependencies and quick fixes 
-* **release:** update dependencies and quick fixes 
+No. The plugin can search ordinary WordPress post metadata as well as values stored by ACF. Use the field name, such as `trail_name`.
 
+= Why did custom-field matches stop after upgrading? =
 
-= 1.0.0 =
-* [1.0.0](https://github.com/SP-WordPress/search-anything-anywhere/compare/v0.2.6...v1.0.0) (2025-08-18)
-* ⚠ BREAKING CHANGES
-* **plugin:** first stable release 🎉
-* Features
-* **plugin:** first stable release 🎉
-* Bug Fixes
-* **workflows:** correct SVN_PASSWORD formatting in publish.yml
+Version 1.1.0 requires an explicit list of public field names, even if field search was already enabled. In **Settings > Search > General**, enable **Search inside Advanced Custom Fields** and enter exact, comma-separated names under **Public field names**, for example `region, trail_name`. Save your changes and test while signed out.
 
+An empty list searches no custom fields. Protected keys are excluded. A match can reveal a value even when your theme does not display it.
 
-= 0.2.6 =
-* [0.2.6](https://github.com/SP-WordPress/search-anything-anywhere/compare/v0.2.5...v0.2.6) (2025-08-18)
-* Bug Fixes
-* **workflows:** disable DRY_RUN for WP.org deployment
+= Can I search custom post types? =
 
+Yes, if the post type is public and included in WordPress search. Choose the homepage search scope under **Settings > Search > Miscellaneous**. Use **Taxonomies** to choose which public filters to display.
 
-= 0.2.5 =
-* [0.2.5](https://github.com/SP-WordPress/search-anything-anywhere/compare/v0.2.4...v0.2.5) (2025-08-18)
-* Bug Fixes
-* **dependencies:** update dependencies
+= Does the form work without JavaScript? =
 
+Yes. Visitors can type a query, select filters, submit the form and reset it. JavaScript adds a search box to filter lists with more than eight options and builds friendly URLs when enabled.
 
-= 0.2.4 =
-* [0.2.4](https://github.com/SP-WordPress/search-anything-anywhere/compare/v0.2.3...v0.2.4) (2025-08-18)
-* Bug Fixes
-* **dependencies:** update dependencies
+= What do the numbers beside filter options mean? =
 
+Each count includes published posts that belong directly to that term and fall within the selected post types. Password-protected posts are excluded. The counts do not change with the search text. If a count looks stale, clear the term cache under **Settings > Search > Miscellaneous**.
 
-= 0.2.3 =
-* [0.2.3](https://github.com/SP-WordPress/search-anything-anywhere/compare/v0.2.2...v0.2.3) (2025-08-18)
-* Bug Fixes
-* **workflows:** refactor release workflow
-* **workflows:** refactor release workflow
+= How do friendly URLs work? =
 
+With pretty permalinks and JavaScript enabled, the example above becomes `/search/lake/post/alpine-hikes+day-hikes+summer`. If two filters share a slug, the form can use a standard query string to preserve the exact selection. Set the priority under **Taxonomies** to resolve ambiguous slugs in existing friendly links.
 
-= 0.2.2 =
-* [0.2.2](https://github.com/SP-WordPress/search-anything-anywhere/compare/v0.2.1...v0.2.2) (2025-08-18)
-* Bug Fixes
-* **dependencies:** update dependencies
-* **dependencies:** update dependencies
-* **release:** remove composer.json update logic from release script
-* **workflows:** update action versions and permissions in YAML files
+= Does the plugin track or share searches? =
 
+The plugin does not keep a search history or send queries to an external search provider. Search terms appear in URLs, so they may be saved in browser history, server logs or analytics tools configured separately on your site.
 
-= 0.2.1 =
-* [0.2.1](https://github.com/SP-WordPress/search-anything-anywhere/compare/v0.2.0...v0.2.1) (2025-08-18)
-* Bug Fixes
-* **labeler:** add asset and configuration file patterns to labeler
+= Where can I find the source? =
 
-
-= 0.2.0 =
-* [0.2.0](https://github.com/SP-WordPress/search-anything-anywhere/compare/v0.1.0...v0.2.0) (2025-08-11)
-* Features
-* **assets:** update wp.org assets path and add .distignore
-* Bug Fixes
-* **dependencies:** update dependencies
-
-
-= 0.1.0 =
-* [0.1.0](https://github.com/SP-WordPress/search-anything-anywhere/compare/v0.0.0...v0.1.0) (2025-08-09)
-* Features
-* **assets:** add new image assets including banners and icons
-* initialize project with package.json and basic configurations
-* **plugin:** initialize plugin files
-
-
-= 0.0.1 =
-- Initial release.
-
-== Upgrade Notice ==
-
-= 1.0.1 =
-* [1.0.1](https://github.com/SP-WordPress/search-anything-anywhere/compare/v1.0.0...v1.0.1) (2025-08-24)
-* Bug Fixes
-* **dependencies:** update dependencies 
-* **dependencies:** update dependencies 
-* **lintrc:** remove PHPSTAN from the PHP mapping configuration 
-* **lintrc:** update linting tool behavior and add composer verify 
-* **package:** add npm-package-json-lint and config for validation 
-* **package:** add npm-package-json-lint to depcheck ignores 
-* **package:** remove repository field from composer.json 
-* **package:** restore license field and clean up scripts section 
-* **readme:** reorder screenshot descriptions for clarity 
-* **release:** update dependencies and quick fixes 
-* **release:** update dependencies and quick fixes 
-
-= 1.0.0 =
-* [1.0.0](https://github.com/SP-WordPress/search-anything-anywhere/compare/v0.2.6...v1.0.0) (2025-08-18)
-* ⚠ BREAKING CHANGES
-* **plugin:** first stable release 🎉
-* Features
-* **plugin:** first stable release 🎉
-* Bug Fixes
-* **workflows:** correct SVN_PASSWORD formatting in publish.yml
-
-= 0.2.6 =
-* [0.2.6](https://github.com/SP-WordPress/search-anything-anywhere/compare/v0.2.5...v0.2.6) (2025-08-18)
-* Bug Fixes
-* **workflows:** disable DRY_RUN for WP.org deployment
-
-= 0.2.5 =
-* [0.2.5](https://github.com/SP-WordPress/search-anything-anywhere/compare/v0.2.4...v0.2.5) (2025-08-18)
-* Bug Fixes
-* **dependencies:** update dependencies
-
-= 0.2.4 =
-* [0.2.4](https://github.com/SP-WordPress/search-anything-anywhere/compare/v0.2.3...v0.2.4) (2025-08-18)
-* Bug Fixes
-* **dependencies:** update dependencies
-
-= 0.2.3 =
-* [0.2.3](https://github.com/SP-WordPress/search-anything-anywhere/compare/v0.2.2...v0.2.3) (2025-08-18)
-* Bug Fixes
-* **workflows:** refactor release workflow
-* **workflows:** refactor release workflow
-
-= 0.2.2 =
-* [0.2.2](https://github.com/SP-WordPress/search-anything-anywhere/compare/v0.2.1...v0.2.2) (2025-08-18)
-* Bug Fixes
-* **dependencies:** update dependencies
-* **dependencies:** update dependencies
-* **release:** remove composer.json update logic from release script
-* **workflows:** update action versions and permissions in YAML files
-
-= 0.2.1 =
-* [0.2.1](https://github.com/SP-WordPress/search-anything-anywhere/compare/v0.2.0...v0.2.1) (2025-08-18)
-* Bug Fixes
-* **labeler:** add asset and configuration file patterns to labeler
-
-= 0.2.0 =
-* [0.2.0](https://github.com/SP-WordPress/search-anything-anywhere/compare/v0.1.0...v0.2.0) (2025-08-11)
-* Features
-* **assets:** update wp.org assets path and add .distignore
-* Bug Fixes
-* **dependencies:** update dependencies
-
-= 0.1.0 =
-* [0.1.0](https://github.com/SP-WordPress/search-anything-anywhere/compare/v0.0.0...v0.1.0) (2025-08-09)
-* Features
-* **assets:** add new image assets including banners and icons
-* initialize project with package.json and basic configurations
-* **plugin:** initialize plugin files
-
-= 0.0.1 =
-First public release.
-
-== Credits ==
-
-ACF search inspired by [Adam Balée's guide](https://adambalee.com/search-wordpress-by-custom-fields-without-a-plugin/).
+The plugin includes readable JavaScript in `src/assets/js/` and rebuild instructions in `webpack.config.js`. The [source repository](https://github.com/SP-WordPress/search-anything-anywhere) includes the locked development dependencies and tests.
 
 == Screenshots ==
 
-1. Search Anything Anywhere Form – The enhanced search form as seen on the frontend.
-2. Taxonomy Filter Dropdowns – Example of taxonomy-based filtering in action.
-3. General Tab – Configure core search options, including ACF and taxonomy search.
-4. Display Tab – Customize how filters and results appear to users.
-5. Taxonomies Tab – Select and prioritize taxonomies for filtering.
-6. Miscellaneous Tab – Manage caching, and advanced settings.
-7. Miscellaneous Tab – Debug logging.
+1. A desktop search for “lake” returns three articles on Field Atlas, a demo site with a custom theme.
+2. Type “hike” to narrow the category list, then combine Alpine Hikes and Day Hikes with the Summer tag.
+3. The same search on a phone, with stacked filters and the first matching article.
+4. Find the Search Anything Anywhere block in the editor and customize the search field placeholder.
+5. General settings show the public fields region and trail_name, friendly URLs and Search block replacement.
+6. Drag Categories and Tags into priority order to resolve matching slugs in friendly URLs.
 
-== License ==
+== Changelog ==
 
-This plugin is licensed under the GNU General Public License v3 or later. See the `LICENSE` file for details.
+= 1.1.0 =
+* Limit custom-field search to explicitly selected public names. Preserve WordPress search restrictions.
+* Use native checkboxes with keyboard support, optional filtering of long lists and a working form without JavaScript.
+* Load public assets only on pages with a rendered form and batch term counts by taxonomy.
+* Fix taxonomy priority, pagination and cache refresh after term assignments change.
+* Declare the WordPress 6.6 editor runtime and PHP 7.4 minimum.
 
-== Contributions ==
+= 1.0.1 =
+* Updated dependencies and maintenance tooling.
 
-Contributions welcome! Open an issue or submit a pull request on GitHub.
+[Full changelog](https://github.com/SP-WordPress/search-anything-anywhere/blob/main/CHANGELOG.md)
 
-== Made with love for the WordPress community ==
+== Upgrade Notice ==
+
+= 1.1.0 =
+Requires WordPress 6.6 and PHP 7.4. Choose Public field names under Settings > Search > General to resume field search. Save Permalinks for friendly URLs.
+
+== Credits ==
+
+Field search inspired by [Adam Balée's guide](https://adambalee.com/search-wordpress-by-custom-fields-without-a-plugin/).

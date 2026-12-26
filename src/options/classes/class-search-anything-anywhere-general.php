@@ -11,19 +11,12 @@ class Search_Anything_Anywhere_General extends Search_Anything_Anywhere_Options_
 	 */
 	private array $default_options = array(
 		'search_acf'            => false,
+		'public_meta_keys'      => array(),
 		'search_taxonomies'     => false,
 		'show_taxonomy_filters' => true,
 		'enable_friendly_urls'  => true,
 		'replace_core_search'   => true,
 	);
-
-	/**
-	 * Constructor.
-	 */
-	public function __construct() {
-		add_action( 'update_option_search_anything_anywhere_general_options', array( $this, 'handle_enable_friendly_urls_toggle' ), 10, 2 );
-		Search_Anything_Anywhere::debug_log( 'init', 'Search_Anything_Anywhere_General initialized' );
-	}
 
 	/**
 	 * Get the default general options.
@@ -102,8 +95,6 @@ class Search_Anything_Anywhere_General extends Search_Anything_Anywhere_Options_
 			array(),
 			SEARCH_ANYTHING_ANYWHERE_VERSION
 		);
-
-		Search_Anything_Anywhere::debug_log( 'settings', 'General settings registered' );
 	}
 
 	/**
@@ -111,7 +102,6 @@ class Search_Anything_Anywhere_General extends Search_Anything_Anywhere_Options_
 	 */
 	public function render_search_acf(): void {
 		$options = get_option( 'search_anything_anywhere_general_options', $this->default_options );
-		Search_Anything_Anywhere::debug_log( 'render', 'search_acf option value: ' . json_encode( $options['search_acf'] ) );
 		$checked = checked( 1, $options['search_acf'], false );
 		$name    = 'search_anything_anywhere_general_options[search_acf]';
 		$label   = esc_html__( 'Search inside Advanced Custom Fields', 'search-anything-anywhere' );
@@ -121,7 +111,11 @@ class Search_Anything_Anywhere_General extends Search_Anything_Anywhere_Options_
 			<input type='checkbox' name='<?php echo wp_kses_post( $name ); ?>' value='1' <?php echo wp_kses_post( $checked ); ?>>
 			<?php echo wp_kses_post( $label ); ?>
 		</label>
-		<p class="description"><?php esc_html_e( 'Includes posts in results if the search term matches inside ACF fields.', 'search-anything-anywhere' ); ?></p>
+		<p><label for="saa-public-fields"><?php esc_html_e( 'Public field names', 'search-anything-anywhere' ); ?></label></p>
+		<input id="saa-public-fields" class="regular-text" type="text" name="search_anything_anywhere_general_options[public_meta_keys]"
+			value="<?php echo esc_attr( implode( ', ', Search_Anything_Anywhere_ACF_Search::public_keys( $options['public_meta_keys'] ?? array() ) ) ); ?>"
+			aria-describedby="saa-public-fields-help">
+		<p id="saa-public-fields-help" class="description"><?php esc_html_e( 'Enter comma-separated field names whose values may be searched publicly. Leave blank to exclude all custom fields. Protected keys are always excluded.', 'search-anything-anywhere' ); ?></p>
 		<?php
 	}
 
@@ -130,7 +124,6 @@ class Search_Anything_Anywhere_General extends Search_Anything_Anywhere_Options_
 	 */
 	public function render_search_taxonomies(): void {
 		$options = get_option( 'search_anything_anywhere_general_options', $this->default_options );
-		Search_Anything_Anywhere::debug_log( 'render', 'search_taxonomies option value: ' . json_encode( $options['search_taxonomies'] ) );
 		$checked = checked( 1, $options['search_taxonomies'], false );
 		$name    = 'search_anything_anywhere_general_options[search_taxonomies]';
 		$label   = esc_html__( 'Search inside Taxonomies', 'search-anything-anywhere' );
@@ -149,7 +142,6 @@ class Search_Anything_Anywhere_General extends Search_Anything_Anywhere_Options_
 	 */
 	public function render_show_taxonomy_filters(): void {
 		$options = get_option( 'search_anything_anywhere_general_options', $this->default_options );
-		Search_Anything_Anywhere::debug_log( 'render', 'show_taxonomy_filters option value: ' . json_encode( $options['show_taxonomy_filters'] ) );
 		$checked = checked( 1, $options['show_taxonomy_filters'], false );
 		$name    = 'search_anything_anywhere_general_options[show_taxonomy_filters]';
 		$label   = esc_html__( 'Show taxonomy filters', 'search-anything-anywhere' );
@@ -168,7 +160,6 @@ class Search_Anything_Anywhere_General extends Search_Anything_Anywhere_Options_
 	 */
 	public function render_enable_friendly_urls(): void {
 		$options = get_option( 'search_anything_anywhere_general_options', $this->default_options );
-		Search_Anything_Anywhere::debug_log( 'render', 'enable_friendly_urls option value: ' . json_encode( $options['enable_friendly_urls'] ) );
 		$checked = checked( 1, $options['enable_friendly_urls'], false );
 		$name    = 'search_anything_anywhere_general_options[enable_friendly_urls]';
 		$label   = esc_html__( 'Enable friendly URLs (e.g., /search/term/action)', 'search-anything-anywhere' );
@@ -187,7 +178,6 @@ class Search_Anything_Anywhere_General extends Search_Anything_Anywhere_Options_
 	 */
 	public function render_replace_core_search(): void {
 		$options = get_option( 'search_anything_anywhere_general_options', $this->default_options );
-		Search_Anything_Anywhere::debug_log( 'render', 'replace_core_search option value: ' . json_encode( $options['replace_core_search'] ) );
 		$checked = checked( 1, $options['replace_core_search'], false );
 		$name    = 'search_anything_anywhere_general_options[replace_core_search]';
 		$label   = esc_html__( 'Replace WordPress Search Form with Search Anything Anywhere Form', 'search-anything-anywhere' );
@@ -229,8 +219,11 @@ class Search_Anything_Anywhere_General extends Search_Anything_Anywhere_Options_
 		$sanitized       = $current_options;
 
 		if ( is_array( $input ) ) {
+			if ( isset( $input['public_meta_keys'] ) ) {
+				$sanitized['public_meta_keys'] = Search_Anything_Anywhere_ACF_Search::public_keys( $input['public_meta_keys'] );
+			}
 			foreach ( array( 'search_acf', 'search_taxonomies', 'show_taxonomy_filters', 'enable_friendly_urls', 'replace_core_search' ) as $key ) {
-				$sanitized[ $key ] = isset( $input[ $key ] ) && '1' === $input[ $key ] ? true : false;
+				$sanitized[ $key ] = in_array( $input[ $key ] ?? null, array( true, 1, '1' ), true );
 			}
 		}
 
@@ -242,25 +235,6 @@ class Search_Anything_Anywhere_General extends Search_Anything_Anywhere_Options_
 	 * Reset options to their default values.
 	 */
 	public function reset_options(): void {
-		global $wp_settings_fields;
-
-		Search_Anything_Anywhere::debug_log( 'reset', 'Resetting General options to: ' . json_encode( $this->get_default_options() ) );
-
-		// Temporarily remove sanitization callback to prevent it from interfering with reset
-		$current_settings           = $wp_settings_fields['search_anything_anywhere_options']['search_anything_anywhere_general_options'] ?? array();
-		$original_sanitize_callback = $current_settings['args']['sanitize_callback'] ?? null;
-		unregister_setting( 'search_anything_anywhere_general_options', 'search_anything_anywhere_general_options' );
-
-		// Perform the reset without sanitization
-		update_option( 'search_anything_anywhere_general_options', $this->get_default_options() );
-
-		// Restore the sanitization callback
-		register_setting(
-			'search_anything_anywhere_general_options',
-			'search_anything_anywhere_general_options',
-			array( 'sanitize_callback' => $original_sanitize_callback )
-		);
-
-		Search_Anything_Anywhere::debug_log( 'reset', 'General options reset completed, current value: ' . json_encode( get_option( 'search_anything_anywhere_general_options' ) ) );
+		update_option( 'search_anything_anywhere_general_options', $this->default_options );
 	}
 }

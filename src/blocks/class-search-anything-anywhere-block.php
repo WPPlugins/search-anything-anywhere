@@ -25,12 +25,17 @@ class Search_Anything_Anywhere_Block {
 	 * This block replaces the core search block with a custom search form.
 	 */
 	public function register_block() {
-		// Register block script
+		// wp.domReady is accessed via the global in addition to the compiled imports.
+		$asset_path = dirname( __DIR__, 2 ) . '/build/block-editor.asset.php';
+		if ( ! is_readable( $asset_path ) ) {
+			return;
+		}
+		$asset = require $asset_path;
 		wp_register_script(
 			'search-anything-anywhere-search-block',
 			plugins_url( 'build/block-editor.js', dirname( __DIR__, 1 ) ),
-			array( 'wp-blocks', 'wp-element', 'wp-editor', 'wp-components' ),
-			SEARCH_ANYTHING_ANYWHERE_VERSION,
+			array_merge( $asset['dependencies'], array( 'wp-dom-ready' ) ),
+			$asset['version'],
 			true
 		);
 
@@ -60,103 +65,50 @@ class Search_Anything_Anywhere_Block {
 		);
 	}
 
-	/**
-	 * Get term counts for a specific taxonomy and post types.
-	 *
-	 * @param string $taxonomy Taxonomy name.
-	 * @param array $post_types Array of post type names.
-	 * @return array Associative array of term slugs and their counts.
-	 */
-	private function get_term_counts( $taxonomy, $post_types ) {
-		$cache_key = 'search_anything_anywhere_term_counts_' . md5( $taxonomy . serialize( $post_types ) );
-		$counts    = get_transient( $cache_key );
+	/** Count published, unprotected posts in this scope without loading individual posts. */
+	private function get_term_counts( string $taxonomy, array $post_types ): array {
+		global $wpdb;
 
-		if ( false !== $counts ) {
-			Search_Anything_Anywhere::debug_log( 'term_counts', "Retrieved term counts for '$taxonomy' from cache" );
+		$types = get_taxonomy( $taxonomy )->object_type;
+		if ( array( 'any' ) !== $post_types ) {
+			$types = array_intersect( $types, $post_types );
+		}
+		$types = array_filter( array_intersect( $types, get_post_types( array( 'exclude_from_search' => false ) ) ), 'is_post_type_viewable' );
+		if ( ! $types ) {
+			return array();
+		}
+		sort( $types );
+		$key    = 'search_anything_anywhere_term_counts_v2_' . md5( wp_json_encode( array( $taxonomy, $types ) ) );
+		$counts = get_transient( $key );
+		if ( is_array( $counts ) ) {
 			return $counts;
 		}
 
-		$counts = array();
-
-		if ( array( 'any' ) === $post_types ) {
-			$terms = get_terms(
-				array(
-					'taxonomy'   => $taxonomy,
-					'hide_empty' => true,
-				)
-			);
-
-			if ( ! is_wp_error( $terms ) ) {
-				foreach ( $terms as $term ) {
-					$counts[ $term->slug ] = $term->count;
-				}
-			}
-		} else {
-			// Get all terms first
-			$terms = get_terms(
-				array(
-					'taxonomy'   => $taxonomy,
-					'hide_empty' => true,
-					'fields'     => 'all',
-				)
-			);
-
-			if ( ! is_wp_error( $terms ) && ! empty( $terms ) ) {
-				// Single WP_Query to get posts with any of the terms
-				$query = new WP_Query(
-					array(
-						'post_type'      => $post_types,
-						'post_status'    => 'publish',
-						'tax_query'      => array(
-							array(
-								'taxonomy' => $taxonomy,
-								'field'    => 'slug',
-								'terms'    => wp_list_pluck( $terms, 'slug' ), // All term slugs
-							),
-						),
-						'posts_per_page' => -1, // Get all posts to ensure all terms are covered
-						'fields'         => 'ids', // Only get post IDs
-						'no_found_rows'  => true, // Optimize by skipping total count
-					)
-				);
-
-				if ( $query->have_posts() ) {
-					// Collect all term slugs from the posts
-					$valid_term_slugs = array();
-					foreach ( $query->posts as $post_id ) {
-						$post_terms = wp_get_post_terms( $post_id, $taxonomy, array( 'fields' => 'slugs' ) );
-						if ( ! is_wp_error( $post_terms ) ) {
-							$valid_term_slugs = array_merge( $valid_term_slugs, $post_terms );
-						}
-					}
-					$valid_term_slugs = array_unique( $valid_term_slugs );
-
-					// Use $term->count for terms that have posts
-					foreach ( $terms as $term ) {
-						if ( in_array( $term->slug, $valid_term_slugs, true ) ) {
-							$counts[ $term->slug ] = $term->count;
-						}
-					}
-				}
-			}
+		$slots = implode( ', ', array_fill( 0, count( $types ), '%s' ) );
+		$rows  = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT tt.term_id, COUNT(*) AS total
+				FROM {$wpdb->term_taxonomy} tt
+				INNER JOIN {$wpdb->term_relationships} tr ON tr.term_taxonomy_id = tt.term_taxonomy_id
+				INNER JOIN {$wpdb->posts} p ON p.ID = tr.object_id
+				WHERE tt.taxonomy = %s AND p.post_type IN ($slots)
+				AND p.post_status = 'publish' AND p.post_password = ''
+				GROUP BY tt.term_id",
+				array_merge( array( $taxonomy ), $types )
+			)
+		);
+		if ( $wpdb->last_error ) {
+			return array();
 		}
-
-		// Cache the results
-		set_transient( $cache_key, $counts, ( new Search_Anything_Anywhere_Cache() )->get_cache_duration() );
-
-		// Track transient key for object cache
+		$counts = array_map( 'intval', wp_list_pluck( $rows, 'total', 'term_id' ) );
+		set_transient( $key, $counts, ( new Search_Anything_Anywhere_Cache() )->get_cache_duration() );
 		if ( wp_using_ext_object_cache() ) {
-			$transient_keys = get_option( 'search_anything_anywhere_transient_keys', array() );
-			if ( ! in_array( $cache_key, $transient_keys, true ) ) {
-				$transient_keys[] = $cache_key;
-				update_option( 'search_anything_anywhere_transient_keys', $transient_keys );
+			$keys = get_option( 'search_anything_anywhere_transient_keys', array() );
+			if ( ! in_array( $key, $keys, true ) ) {
+				$keys[] = $key;
+				update_option( 'search_anything_anywhere_transient_keys', $keys, false );
 			}
 		}
-
-		// Add to cache group
-		wp_cache_set( $cache_key, $counts, 'search_anything_anywhere_term_counts', ( new Search_Anything_Anywhere_Cache() )->get_cache_duration() );
-		Search_Anything_Anywhere::debug_log( 'term_counts', "Cached term counts for '$taxonomy'" );
-
 		return $counts;
 	}
 
@@ -200,104 +152,89 @@ class Search_Anything_Anywhere_Block {
 			'search_anything_anywhere_display_options',
 			( new Search_Anything_Anywhere_Display() )->get_default_options()
 		);
-		$taxonomy_filters      = get_option(
-			'search_anything_anywhere_taxonomy_filters',
-			( new Search_Anything_Anywhere_Taxonomies() )->get_default_taxonomy_filters()
-		);
 		$miscellaneous_options = get_option(
 			'search_anything_anywhere_miscellaneous_options',
 			( new Search_Anything_Anywhere_Miscellaneous() )->get_default_options()
 		);
 
-		// Determine current post type(s)
+		// Determine current post type(s).
 		$current_post_types = array( 'any' );
-		if ( is_post_type_archive() ) {
+		$archive_term       = is_tax() || is_category() || is_tag() ? get_queried_object() : null;
+		if ( is_search() && is_array( get_query_var( 'post_type' ) ) ) {
+			$current_post_types = array_values( array_intersect( get_query_var( 'post_type' ), get_post_types( array( 'public' => true ) ) ) );
+		} elseif ( is_post_type_archive() && get_queried_object() instanceof WP_Post_Type ) {
 			$current_post_types = array( get_queried_object()->name );
 		} elseif ( is_home() ) {
-			$current_post_types = ! empty( $miscellaneous_options['homepage_post_types'] ) ? $miscellaneous_options['homepage_post_types'] : array( 'post' );
-		} elseif ( is_tax() || is_category() || is_tag() ) {
-			$taxonomy           = get_queried_object()->taxonomy;
-			$tax_obj            = get_taxonomy( $taxonomy );
-			$current_post_types = $tax_obj->object_type;
-		} elseif ( is_search() && ! empty( get_query_var( 'post_type' ) ) && post_type_exists( get_query_var( 'post_type' ) ) ) {
+			$selected           = (array) ( $miscellaneous_options['homepage_post_types'] ?? array() );
+			$current_post_types = array_values( array_intersect( $selected, get_post_types( array( 'public' => true ) ) ) );
+			if ( ! $current_post_types ) {
+				$current_post_types = array( 'post' );
+			}
+		} elseif ( $archive_term instanceof WP_Term ) {
+			$current_post_types = array_values( array_filter( get_taxonomy( $archive_term->taxonomy )->object_type, 'is_post_type_viewable' ) );
+		} elseif ( is_search() && is_string( get_query_var( 'post_type' ) ) && post_type_exists( get_query_var( 'post_type' ) ) ) {
 			$current_post_types = array( get_query_var( 'post_type' ) );
 		}
 
-		// Filter taxonomies by post type
-		$allowed_taxonomies = array();
-		if ( array( 'any' ) !== $current_post_types ) {
-			$object_taxonomies = array();
-			foreach ( $current_post_types as $post_type ) {
-				$object_taxonomies = array_merge( $object_taxonomies, get_object_taxonomies( $post_type, 'names' ) );
-			}
-			$object_taxonomies = array_unique( $object_taxonomies );
-			foreach ( $taxonomy_filters as $taxonomy => $enabled ) {
-				if ( $enabled && in_array( $taxonomy, $object_taxonomies, true ) ) {
-					$allowed_taxonomies[ $taxonomy ] = $enabled;
-				}
-			}
-		} else {
-			$allowed_taxonomies = $taxonomy_filters;
+		if ( ! $current_post_types ) {
+			$current_post_types = array( 'any' );
 		}
-
-		// Get current taxonomy term if on taxonomy page
-		$current_term     = is_tax() || is_category() || is_tag() ? get_queried_object() : null;
-		$current_taxonomy = $current_term ? $current_term->taxonomy : '';
 
 		// Set placeholder
 		$placeholder = ! empty( $attributes['placeholder'] ) ? $attributes['placeholder'] : 'Search...';
-		if ( ! empty( $display_options['context_aware_placeholder'] ) && 1 === count( $current_post_types ) && 'any' !== $current_post_types[0] ) {
+		if ( 'Search...' === $placeholder && ! empty( $display_options['context_aware_placeholder'] ) && 1 === count( $current_post_types ) && 'any' !== $current_post_types[0] ) {
 			$post_type_obj = get_post_type_object( $current_post_types[0] );
 			// translators: %s is the post type name
 			$placeholder = sprintf( __( 'Search %s...', 'search-anything-anywhere' ), strtolower( $post_type_obj->labels->name ) );
 		}
 
-		// Get context-aware term counts
-		$term_counts = array();
-		foreach ( $allowed_taxonomies as $taxonomy => $enabled ) {
-			if ( $enabled ) {
-				$term_counts[ $taxonomy ] = $this->get_term_counts( $taxonomy, $current_post_types );
-			}
-		}
-
-		// Parse selected terms for friendly URLs
-		$selected_terms = array();
-		if ( ! empty( $general_options['enable_friendly_urls'] ) && get_query_var( 'search_anything_anywhere_taxonomies' ) ) {
-			$taxonomies        = get_query_var( 'search_anything_anywhere_taxonomies' );
-			$taxonomy_priority = get_option(
-				'search_anything_anywhere_taxonomy_priority',
-				( new Search_Anything_Anywhere_Taxonomies() )->get_default_taxonomy_priority()
-			);
-			$priority          = ! empty( $taxonomy_priority ) ? $taxonomy_priority : array_keys( $taxonomy_filters );
-			$term_slugs        = explode( '+', $taxonomies );
-			foreach ( $term_slugs as $term_slug ) {
-				foreach ( $priority as $taxonomy ) {
-					if ( isset( $allowed_taxonomies[ $taxonomy ] ) && term_exists( $term_slug, $taxonomy ) ) {
-						$selected_terms[ $taxonomy ][] = $term_slug;
-						break;
-					}
+		$filters = array();
+		if ( ! empty( $general_options['show_taxonomy_filters'] ) ) {
+			$allowed = array_filter( Search_Anything_Anywhere_Taxonomies::public_filters() );
+			$chosen  = Search_Anything_Anywhere_Search_Results::friendly_terms( get_query_var( 'search_anything_anywhere_taxonomies' ), $allowed );
+			foreach ( $allowed as $taxonomy => $enabled ) {
+				$counts = $this->get_term_counts( $taxonomy, $current_post_types );
+				if ( ! $counts ) {
+					continue;
 				}
+				$terms = get_terms(
+					array(
+						'taxonomy'               => $taxonomy,
+						'include'                => array_keys( $counts ),
+						'hide_empty'             => false,
+						'orderby'                => 'name',
+						'update_term_meta_cache' => false,
+					)
+				);
+				if ( is_wp_error( $terms ) || ! $terms ) {
+					continue;
+				}
+				// Term filters may return additional terms outside this post type.
+				$terms = array_filter( $terms, static fn( $term ) => isset( $counts[ $term->term_id ] ) );
+				if ( ! $terms ) {
+					continue;
+				}
+				if ( 'count' === ( $display_options['taxonomy_filter_sort'] ?? 'count' ) ) {
+					usort( $terms, static function ( $a, $b ) use ( $counts ) {
+						return $counts[ $b->term_id ] <=> $counts[ $a->term_id ];
+					} );
+				}
+				$selected = $chosen[ $taxonomy ] ?? Search_Anything_Anywhere_Search_Results::dropdown_terms( $taxonomy );
+				if ( ! $selected && $archive_term instanceof WP_Term && $archive_term->taxonomy === $taxonomy ) {
+					$selected[] = $archive_term->slug;
+				}
+				$filters[ $taxonomy ] = compact( 'terms', 'counts', 'selected' );
 			}
 		}
 
-		// Set form action based on friendly URLs
-		$form_action = home_url( '/' );
-		if ( ! empty( $general_options['enable_friendly_urls'] ) ) {
-			$form_action = home_url( '/search/' );
+		$friendly = ! empty( $general_options['enable_friendly_urls'] ) && get_option( 'permalink_structure' );
+		$reset    = home_url( '/' );
+		if ( 1 === count( $current_post_types ) && 'any' !== $current_post_types[0] ) {
+			$reset = get_post_type_archive_link( $current_post_types[0] ) ?: $reset;
 		}
-
-		try {
-			ob_start();
-			$template_path = SEARCH_ANYTHING_ANYWHERE_PATH . 'blocks/template-search-block.php';
-			if ( ! file_exists( $template_path ) ) {
-				throw new Exception( "Template file not found: $template_path" );
-			}
-			include $template_path;
-			$content = ob_get_clean();
-			return false !== $content ? $content : '';
-		} catch ( Exception $e ) {
-			Search_Anything_Anywhere::debug_log( 'render_search_block', 'Template rendering failed: ' . $e->getMessage() );
-			return '';
-		}
+		Search_Anything_Anywhere_Assets::enqueue( $friendly || ! empty( $filters ) );
+		ob_start();
+		include SEARCH_ANYTHING_ANYWHERE_PATH . 'blocks/template-search-block.php';
+		return ob_get_clean();
 	}
 }

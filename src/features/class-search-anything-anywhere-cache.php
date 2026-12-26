@@ -22,10 +22,9 @@ class Search_Anything_Anywhere_Cache {
 			add_action( 'save_post', array( $this, 'clear_term_counts_transients' ), 10, 3 );
 			add_action( 'edit_term', array( $this, 'clear_term_counts_transients' ), 10, 3 );
 			add_action( 'delete_post', array( $this, 'clear_term_counts_transients' ), 10, 1 );
+			add_action( 'set_object_terms', array( $this, 'clear_term_counts_transients' ) );
+			add_action( 'deleted_term_relationships', array( $this, 'clear_term_counts_transients' ) );
 			add_action( 'delete_term', array( $this, 'clear_term_counts_transients' ), 10, 3 );
-			Search_Anything_Anywhere::debug_log( 'term_counts', 'Cache invalidation enabled, transients will be cleared on post/term changes' );
-		} else {
-			Search_Anything_Anywhere::debug_log( 'term_counts', 'Cache invalidation disabled, no automatic transient clearing' );
 		}
 	}
 
@@ -59,30 +58,16 @@ class Search_Anything_Anywhere_Cache {
 				update_option( 'search_anything_anywhere_transient_keys', array() );
 				Search_Anything_Anywhere::debug_log( 'term_counts', 'Cleared object cache transients: ' . implode( ', ', $transient_keys ) );
 			}
-			// Clear cache group
-			wp_cache_delete( 'search_anything_anywhere_term_counts', 'search_anything_anywhere_term_counts' );
 		} else {
-			// Database transients
+			// Use the Transients API so same-request option caches are invalidated too.
 			global $wpdb;
-			// Clear _transient_ entries
-			$prefix = '_transient_search_anything_anywhere_term_counts_%';
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Necessary for transient wildcard deletion
-			$wpdb->query(
-				$wpdb->prepare(
-					"DELETE FROM $wpdb->options WHERE option_name LIKE %s",
-					$prefix
-				)
+			$prefix = '_transient_search_anything_anywhere_term_counts_';
+			$names  = $wpdb->get_col(
+				$wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( $prefix ) . '%' )
 			);
-			// Clear _transient_timeout_ entries
-			$timeout_prefix = '_transient_timeout_search_anything_anywhere_term_counts_%';
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Necessary for transient wildcard deletion
-			$wpdb->query(
-				$wpdb->prepare(
-					"DELETE FROM $wpdb->options WHERE option_name LIKE %s",
-					$timeout_prefix
-				)
-			);
-			Search_Anything_Anywhere::debug_log( 'term_counts', 'Cleared database transients and timeouts with prefixes: search_anything_anywhere_term_counts_, transient_timeout_search_anything_anywhere_term_counts_' );
+			foreach ( $names as $name ) {
+				delete_transient( substr( $name, strlen( '_transient_' ) ) );
+			}
 		}
 	}
 }

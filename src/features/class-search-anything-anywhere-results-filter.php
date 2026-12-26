@@ -17,15 +17,7 @@ class Search_Anything_Anywhere_Results_Filter {
 	 * Constructor.
 	 */
 	public function __construct() {
-		/** @var array<string,bool> */
-		$general_options = get_option(
-			'search_anything_anywhere_general_options',
-			( new Search_Anything_Anywhere_General() )->get_default_options()
-		);
-
-		if ( ! empty( $general_options['exclude_no_featured_image'] ) ) {
-			add_action( 'pre_get_posts', array( $this, 'filter_search_results' ) );
-		}
+		add_action( 'pre_get_posts', array( $this, 'filter_search_results' ) );
 	}
 
 	/**
@@ -41,15 +33,11 @@ class Search_Anything_Anywhere_Results_Filter {
 
 		// Apply filter to search results
 		if ( $query->is_search() ) {
-			$query->set(
-				'meta_query',
-				array(
-					array(
-						'key'     => '_thumbnail_id',
-						'compare' => 'EXISTS',
-					),
-				)
-			);
+			$clauses = array( array( 'key' => '_thumbnail_id', 'compare' => 'EXISTS' ) );
+			if ( $query->get( 'meta_query' ) ) {
+				$clauses[] = $query->get( 'meta_query' );
+			}
+			$query->set( 'meta_query', $clauses );
 		}
 	}
 }

@@ -21,7 +21,6 @@ class Search_Anything_Anywhere_Display extends Search_Anything_Anywhere_Options_
 	 * Constructor.
 	 */
 	public function __construct() {
-		Search_Anything_Anywhere::debug_log( 'init', 'Search_Anything_Anywhere_Display initialized' );
 	}
 
 	/**
@@ -101,8 +100,6 @@ class Search_Anything_Anywhere_Display extends Search_Anything_Anywhere_Options_
 			array(),
 			SEARCH_ANYTHING_ANYWHERE_VERSION
 		);
-
-		Search_Anything_Anywhere::debug_log( 'settings', 'General settings registered' );
 	}
 
 	/**
@@ -110,7 +107,6 @@ class Search_Anything_Anywhere_Display extends Search_Anything_Anywhere_Options_
 	 */
 	public function render_show_term_counts(): void {
 		$options = get_option( 'search_anything_anywhere_display_options', $this->default_options );
-		Search_Anything_Anywhere::debug_log( 'render', 'show_term_counts option value: ' . json_encode( $options['show_term_counts'] ) );
 		$checked = checked( 1, $options['show_term_counts'], false );
 		$name    = 'search_anything_anywhere_display_options[show_term_counts]';
 		$label   = esc_html__( 'Show term counts in taxonomy filters', 'search-anything-anywhere' );
@@ -129,7 +125,6 @@ class Search_Anything_Anywhere_Display extends Search_Anything_Anywhere_Options_
 	 */
 	public function render_context_aware_placeholder(): void {
 		$options = get_option( 'search_anything_anywhere_display_options', $this->default_options );
-		Search_Anything_Anywhere::debug_log( 'render', 'context_aware_placeholder option value: ' . json_encode( $options['context_aware_placeholder'] ) );
 		$checked = checked( 1, $options['context_aware_placeholder'], false );
 		$name    = 'search_anything_anywhere_display_options[context_aware_placeholder]';
 		$label   = esc_html__( 'Use context-aware search placeholder', 'search-anything-anywhere' );
@@ -148,7 +143,6 @@ class Search_Anything_Anywhere_Display extends Search_Anything_Anywhere_Options_
 	 */
 	public function render_exclude_no_featured_image(): void {
 		$options = get_option( 'search_anything_anywhere_display_options', $this->default_options );
-		Search_Anything_Anywhere::debug_log( 'render', 'exclude_no_featured_image option value: ' . json_encode( $options['exclude_no_featured_image'] ) );
 		$checked = checked( 1, $options['exclude_no_featured_image'], false );
 		$name    = 'search_anything_anywhere_display_options[exclude_no_featured_image]';
 		$label   = esc_html__( 'Exclude posts without featured images', 'search-anything-anywhere' );
@@ -167,8 +161,7 @@ class Search_Anything_Anywhere_Display extends Search_Anything_Anywhere_Options_
 	 */
 	public function render_taxonomy_filter_sort(): void {
 		$options = get_option( 'search_anything_anywhere_display_options', $this->default_options );
-		Search_Anything_Anywhere::debug_log( 'render', 'taxonomy_filter_sort option value: ' . json_encode( $options['taxonomy_filter_sort'] ) );
-		$sort = $options['taxonomy_filter_sort'] ?? 'name';
+		$sort    = $options['taxonomy_filter_sort'] ?? 'name';
 		?>
 		<p>
 			<label><input type="radio" name="search_anything_anywhere_display_options[taxonomy_filter_sort]" value="name" <?php checked( $sort, 'name' ); ?>> <?php esc_html_e( 'Alphabetical', 'search-anything-anywhere' ); ?></label><br>
@@ -183,8 +176,7 @@ class Search_Anything_Anywhere_Display extends Search_Anything_Anywhere_Options_
 	 */
 	public function render_search_result_sort(): void {
 		$options = get_option( 'search_anything_anywhere_display_options', $this->default_options );
-		Search_Anything_Anywhere::debug_log( 'render', 'search_result_sort option value: ' . json_encode( $options['search_result_sort'] ) );
-		$sort = $options['search_result_sort'] ?? 'relevance';
+		$sort    = $options['search_result_sort'] ?? 'relevance';
 		?>
 		<select name="search_anything_anywhere_display_options[search_result_sort]">
 			<option value="relevance" <?php selected( $sort, 'relevance' ); ?>><?php esc_html_e( 'Relevance (Default)', 'search-anything-anywhere' ); ?></option>
@@ -209,7 +201,7 @@ class Search_Anything_Anywhere_Display extends Search_Anything_Anywhere_Options_
 
 		if ( is_array( $input ) ) {
 			foreach ( array( 'show_term_counts', 'context_aware_placeholder', 'exclude_no_featured_image' ) as $key ) {
-				$sanitized[ $key ] = isset( $input[ $key ] ) && '1' === $input[ $key ] ? true : false;
+				$sanitized[ $key ] = in_array( $input[ $key ] ?? null, array( true, 1, '1' ), true );
 			}
 
 			if ( isset( $input['taxonomy_filter_sort'] ) && in_array( $input['taxonomy_filter_sort'], array( 'name', 'count' ), true ) ) {
@@ -229,25 +221,6 @@ class Search_Anything_Anywhere_Display extends Search_Anything_Anywhere_Options_
 	 * Reset options to their default values.
 	 */
 	public function reset_options(): void {
-		global $wp_settings_fields;
-
-		Search_Anything_Anywhere::debug_log( 'reset', 'Resetting Display options to: ' . json_encode( $this->default_options ) );
-
-		// Temporarily remove sanitization callback to prevent it from interfering with reset
-		$current_settings           = $wp_settings_fields['search_anything_anywhere_options']['search_anything_anywhere_display_options'] ?? array();
-		$original_sanitize_callback = $current_settings['args']['sanitize_callback'] ?? null;
-		unregister_setting( 'search_anything_anywhere_display_options', 'search_anything_anywhere_display_options' );
-
-		// Perform the reset without sanitization
 		update_option( 'search_anything_anywhere_display_options', $this->default_options );
-
-		// Restore the sanitization callback
-		register_setting(
-			'search_anything_anywhere_display_options',
-			'search_anything_anywhere_display_options',
-			array( 'sanitize_callback' => $original_sanitize_callback )
-		);
-
-		Search_Anything_Anywhere::debug_log( 'reset', 'Display options reset completed, current value: ' . json_encode( get_option( 'search_anything_anywhere_display_options' ) ) );
 	}
 }

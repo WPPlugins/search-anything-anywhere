@@ -2,8 +2,10 @@
 /*
 Plugin Name: Search Anything Anywhere
 Plugin URI: https://blog.senthilprabu.in/portfolio/search-anything-anywhere
-Description: Search and filter anything, anywhere — posts, fields, taxonomies, and more.
-Version: 1.0.1
+Description: Filter WordPress search by taxonomy and include public term names and selected custom fields.
+Version: 1.1.0
+Requires at least: 6.6
+Requires PHP: 7.4
 Author: Senthilprabu Ponnusamy
 Author URI: https://www.senthilprabu.in
 License: GPLv3 or later
@@ -18,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Define URL & PATH Constants.
  */
-define( 'SEARCH_ANYTHING_ANYWHERE_VERSION', '1.0.1' );
+define( 'SEARCH_ANYTHING_ANYWHERE_VERSION', '1.1.0' );
 define( 'SEARCH_ANYTHING_ANYWHERE_URI', plugins_url( '/src/', __FILE__ ) );
 define( 'SEARCH_ANYTHING_ANYWHERE_PATH', plugin_dir_path( __FILE__ ) . 'src/' );
 
@@ -94,9 +96,6 @@ register_activation_hook(
 add_action(
 	'plugins_loaded',
 	function () {
-		// Log plugin initialization
-		Search_Anything_Anywhere::debug_log( 'init', 'Search Anything Anywhere plugin loaded' );
-
 		/**
 		 * Load the Search Anything Anywhere General Options.
 		 * This is used to manage general settings for the plugin.
@@ -109,14 +108,6 @@ add_action(
 		if ( true ) {
 			$notices = new Search_Anything_Anywhere_Actions();
 			$notices->register();
-		}
-
-		/**
-		 * Enqueue assets for the plugin.
-		 */
-		if ( true ) {
-			$assets = new Search_Anything_Anywhere_Assets();
-			$assets->enqueue();
 		}
 
 		/**
@@ -174,26 +165,6 @@ add_action(
 			'search_anything_anywhere_display_options',
 			( new Search_Anything_Anywhere_Display() )->get_default_options()
 		);
-
-		/** @var array<string,mixed> */
-		$miscellaneous_options = get_option(
-			'search_anything_anywhere_miscellaneous_options',
-			( new Search_Anything_Anywhere_Miscellaneous() )->get_default_options()
-		);
-
-		/**
-		 * Initialize the Search Anything Anywhere Search Enhancements for ACF.
-		 */
-		if ( ! empty( $general_options['search_acf'] ) ) {
-			new Search_Anything_Anywhere_ACF_Search();
-		}
-
-		/**
-		 * Initialize the Search Anything Anywhere Taxonomy Search.
-		 */
-		if ( ! empty( $general_options['search_taxonomies'] ) ) {
-			new Search_Anything_Anywhere_Taxonomy_Search();
-		}
 
 		/**
 		 * Initialize the Search Anything Anywhere Rewrite Rules.

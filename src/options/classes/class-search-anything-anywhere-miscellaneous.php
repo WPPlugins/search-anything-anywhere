@@ -19,7 +19,6 @@ class Search_Anything_Anywhere_Miscellaneous extends Search_Anything_Anywhere_Op
 	 * Constructor to initialize the class.
 	 */
 	public function __construct() {
-		Search_Anything_Anywhere::debug_log( 'init', 'Search_Anything_Anywhere_Miscellaneous initialized' );
 	}
 
 	/**
@@ -123,16 +122,13 @@ class Search_Anything_Anywhere_Miscellaneous extends Search_Anything_Anywhere_Op
 				'debug'    => ! empty( get_option( 'search_anything_anywhere_miscellaneous_options', array() )['enable_debug_logging'] ),
 			)
 		);
-
-		Search_Anything_Anywhere::debug_log( 'settings', 'General settings registered' );
 	}
 
 	/**
 	 * Render the homepage post types selection.
 	 */
 	public function render_homepage_post_types(): void {
-		$options = get_option( 'search_anything_anywhere_miscellaneous_options', $this->default_options );
-		Search_Anything_Anywhere::debug_log( 'render', 'homepage_post_types option value: ' . json_encode( $options['homepage_post_types'] ) );
+		$options    = get_option( 'search_anything_anywhere_miscellaneous_options', $this->default_options );
 		$selected   = ! empty( $options['homepage_post_types'] ) ? $options['homepage_post_types'] : array();
 		$post_types = get_post_types( array( 'public' => true ), 'objects' );
 		echo '<select name="search_anything_anywhere_miscellaneous_options[homepage_post_types][]" multiple style="width: 300px;">';
@@ -162,7 +158,6 @@ class Search_Anything_Anywhere_Miscellaneous extends Search_Anything_Anywhere_Op
 	 */
 	public function render_cache_invalidation(): void {
 		$options = get_option( 'search_anything_anywhere_miscellaneous_options', $this->default_options );
-		Search_Anything_Anywhere::debug_log( 'render', 'enable_cache_invalidation option value: ' . json_encode( $options['enable_cache_invalidation'] ) );
 		$checked = checked( 1, $options['enable_cache_invalidation'], false );
 		$name    = 'search_anything_anywhere_miscellaneous_options[enable_cache_invalidation]';
 		$label   = esc_html__( 'Automatically clear term counts cache when posts or terms are updated.', 'search-anything-anywhere' );
@@ -180,8 +175,7 @@ class Search_Anything_Anywhere_Miscellaneous extends Search_Anything_Anywhere_Op
 	 * Render the cache duration selection.
 	 */
 	public function render_cache_duration(): void {
-		$options = get_option( 'search_anything_anywhere_miscellaneous_options', $this->default_options );
-		Search_Anything_Anywhere::debug_log( 'render', 'cache_duration option value: ' . json_encode( $options['cache_duration'] ) );
+		$options  = get_option( 'search_anything_anywhere_miscellaneous_options', $this->default_options );
 		$duration = ! empty( $options['cache_duration'] ) ? (int) $options['cache_duration'] : HOUR_IN_SECONDS;
 		?>
 		<select name="search_anything_anywhere_miscellaneous_options[cache_duration]">
@@ -211,7 +205,6 @@ class Search_Anything_Anywhere_Miscellaneous extends Search_Anything_Anywhere_Op
 	 */
 	public function render_debug_logging(): void {
 		$options = get_option( 'search_anything_anywhere_miscellaneous_options', $this->default_options );
-		Search_Anything_Anywhere::debug_log( 'render', 'enable_debug_logging option value: ' . json_encode( $options['enable_debug_logging'] ) );
 		$checked = checked( 1, $options['enable_debug_logging'], false );
 		$name    = 'search_anything_anywhere_miscellaneous_options[enable_debug_logging]';
 		$label   = esc_html__( 'Enable Debug Logging', 'search-anything-anywhere' );
@@ -237,17 +230,13 @@ class Search_Anything_Anywhere_Miscellaneous extends Search_Anything_Anywhere_Op
 
 		if ( is_array( $input ) ) {
 			foreach ( array( 'enable_cache_invalidation', 'enable_debug_logging' ) as $key ) {
-				$sanitized[ $key ] = isset( $input[ $key ] ) && '1' === $input[ $key ] ? true : false;
+				$sanitized[ $key ] = in_array( $input[ $key ] ?? null, array( true, 1, '1' ), true );
 			}
 
 			if ( isset( $input['homepage_post_types'] ) && is_array( $input['homepage_post_types'] ) ) {
-				$valid_post_types                 = get_post_types( array( 'public' => true ) );
-				$sanitized['homepage_post_types'] = array_filter(
-					$input['homepage_post_types'],
-					function ( $post_type ) use ( $valid_post_types ) {
-						return in_array( $post_type, $valid_post_types, true );
-					}
-				);
+				$valid_post_types = get_post_types( array( 'public' => true ) );
+				$selected         = array_filter( $input['homepage_post_types'], 'is_string' );
+				$sanitized['homepage_post_types'] = array_values( array_intersect( $selected, $valid_post_types ) );
 			}
 
 			if ( isset( $input['cache_duration'] ) && is_numeric( $input['cache_duration'] ) && $input['cache_duration'] > 0 ) {
@@ -257,7 +246,7 @@ class Search_Anything_Anywhere_Miscellaneous extends Search_Anything_Anywhere_Op
 			}
 		}
 
-		Search_Anything_Anywhere::debug_log( 'sanitize', 'Sanitized options: ' . json_encode( $sanitized ) );
+		Search_Anything_Anywhere::debug_log( 'sanitize', 'Sanitized miscellaneous options: ' . json_encode( $sanitized ) );
 		return $sanitized;
 	}
 
@@ -265,25 +254,6 @@ class Search_Anything_Anywhere_Miscellaneous extends Search_Anything_Anywhere_Op
 	 * Reset options to their default values.
 	 */
 	public function reset_options(): void {
-		global $wp_settings_fields;
-
-		Search_Anything_Anywhere::debug_log( 'reset', 'Resetting Miscellaneous options to: ' . json_encode( $this->default_options ) );
-
-		// Temporarily remove sanitization callback to prevent it from interfering with reset
-		$current_settings           = $wp_settings_fields['search_anything_anywhere_options']['search_anything_anywhere_miscellaneous_options'] ?? array();
-		$original_sanitize_callback = $current_settings['args']['sanitize_callback'] ?? null;
-		unregister_setting( 'search_anything_anywhere_miscellaneous_options', 'search_anything_anywhere_miscellaneous_options' );
-
-		// Perform the reset without sanitization
 		update_option( 'search_anything_anywhere_miscellaneous_options', $this->default_options );
-
-		// Restore the sanitization callback
-		register_setting(
-			'search_anything_anywhere_miscellaneous_options',
-			'search_anything_anywhere_miscellaneous_options',
-			array( 'sanitize_callback' => $original_sanitize_callback )
-		);
-
-		Search_Anything_Anywhere::debug_log( 'reset', 'Miscellaneous options reset completed, current value: ' . json_encode( get_option( 'search_anything_anywhere_miscellaneous_options' ) ) );
 	}
 }

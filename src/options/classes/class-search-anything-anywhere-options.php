@@ -77,12 +77,12 @@ class Search_Anything_Anywhere_Options {
 		$this->taxonomies    = new Search_Anything_Anywhere_Taxonomies();
 		$this->miscellaneous = new Search_Anything_Anywhere_Miscellaneous();
 
+		add_action( 'update_option_search_anything_anywhere_general_options', array( $this->general, 'handle_enable_friendly_urls_toggle' ), 10, 2 );
 		$this->set_active_tab();
 
 		add_action( 'admin_menu', array( $this, 'add_options_page' ) );
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
 		add_action( 'admin_init', array( $this, 'handle_reset_options' ) );
-		Search_Anything_Anywhere::debug_log( 'init', 'Search_Anything_Anywhere_Options initialized' );
 	}
 
 	/**
@@ -100,8 +100,6 @@ class Search_Anything_Anywhere_Options {
 			}
 		}
 		$this->active_tab = $tab;
-
-		Search_Anything_Anywhere::debug_log( 'tab_selection', "Active tab set to: $tab" );
 	}
 
 	/**
@@ -165,8 +163,6 @@ class Search_Anything_Anywhere_Options {
 				}
 			}
 		);
-
-		Search_Anything_Anywhere::debug_log( 'admin_menu', 'Options page and submenus added' );
 	}
 
 	/**
@@ -176,7 +172,6 @@ class Search_Anything_Anywhere_Options {
 	 */
 	public function register_settings(): void {
 		if ( ! $this->general || ! $this->display || ! $this->taxonomies || ! $this->miscellaneous ) {
-			Search_Anything_Anywhere::debug_log( 'settings_registration', 'General, Display, Taxonomies or Miscellaneous classes not initialized' );
 			return;
 		}
 
@@ -219,8 +214,6 @@ class Search_Anything_Anywhere_Options {
 		} elseif ( self::TAB_MISCELLANEOUS === $this->active_tab ) {
 			$this->miscellaneous->register_settings();
 		}
-
-		Search_Anything_Anywhere::debug_log( 'settings_registration', "Settings registered for tab: {$this->active_tab}" );
 	}
 
 	/**
@@ -241,19 +234,16 @@ class Search_Anything_Anywhere_Options {
 		}
 
 		if ( ! isset( $_POST['_wpnonce'] ) || ! is_string( $_POST['_wpnonce'] ) ) {
-			Search_Anything_Anywhere::debug_log( 'reset_options', 'Nonce verification failed' );
 			add_settings_error( 'search_anything_anywhere_options', 'search_anything_anywhere_nonce_failed', 'Security check failed. Please try again.', 'error' );
 			return;
 		}
 		$wpnonce = sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) );
 		if ( ! wp_verify_nonce( $wpnonce, 'search_anything_anywhere_reset_options_nonce' ) ) {
-			Search_Anything_Anywhere::debug_log( 'reset_options', 'Nonce verification failed' );
 			add_settings_error( 'search_anything_anywhere_options', 'search_anything_anywhere_nonce_failed', 'Security check failed. Please try again.', 'error' );
 			return;
 		}
 
 		if ( ! current_user_can( 'manage_options' ) ) {
-			Search_Anything_Anywhere::debug_log( 'reset_options', 'User lacks manage_options permission' );
 			add_settings_error( 'search_anything_anywhere_options', 'search_anything_anywhere_permission_denied', 'Insufficient permissions to reset settings.', 'error' );
 			return;
 		}
@@ -264,18 +254,14 @@ class Search_Anything_Anywhere_Options {
 
 		if ( isset( $_POST['search_anything_anywhere_reset_general'] ) && $this->general ) {
 			$before_reset = $before_general_settings;
-			Search_Anything_Anywhere::debug_log( 'reset_options', 'Before General reset: ' . json_encode( $before_reset ) );
 			$this->general->reset_options();
 			$after_reset   = get_option( 'search_anything_anywhere_general_options' );
 			$reset_message = 'General settings reset to defaults successfully.';
-			Search_Anything_Anywhere::debug_log( 'reset_options', 'After General reset: ' . json_encode( $after_reset ) );
 		} elseif ( isset( $_POST['search_anything_anywhere_reset_display'] ) && $this->display ) {
 			$before_reset = get_option( 'search_anything_anywhere_display_options', array() );
 			$this->display->reset_options();
 			$after_reset   = get_option( 'search_anything_anywhere_display_options' );
 			$reset_message = 'Display settings reset to defaults successfully.';
-			Search_Anything_Anywhere::debug_log( 'reset_options', 'Before Display reset: ' . json_encode( $before_reset ) );
-			Search_Anything_Anywhere::debug_log( 'reset_options', 'After Display reset: ' . json_encode( $after_reset ) );
 		} elseif ( isset( $_POST['search_anything_anywhere_reset_taxonomies'] ) && $this->taxonomies ) {
 			$before_reset_filters  = get_option( 'search_anything_anywhere_taxonomy_filters', array() );
 			$before_reset_priority = get_option( 'search_anything_anywhere_taxonomy_priority', array() );
@@ -283,32 +269,22 @@ class Search_Anything_Anywhere_Options {
 			$after_reset_filters  = get_option( 'search_anything_anywhere_taxonomy_filters' );
 			$after_reset_priority = get_option( 'search_anything_anywhere_taxonomy_priority' );
 			$reset_message        = 'Taxonomies settings reset to defaults successfully.';
-			Search_Anything_Anywhere::debug_log( 'reset_options', 'Before Taxonomies reset - Filters: ' . json_encode( $before_reset_filters ) );
-			Search_Anything_Anywhere::debug_log( 'reset_options', 'Before Taxonomies reset - Priority: ' . json_encode( $before_reset_priority ) );
-			Search_Anything_Anywhere::debug_log( 'reset_options', 'After Taxonomies reset - Filters: ' . json_encode( $after_reset_filters ) );
-			Search_Anything_Anywhere::debug_log( 'reset_options', 'After Taxonomies reset - Priority: ' . json_encode( $after_reset_priority ) );
 		} elseif ( isset( $_POST['search_anything_anywhere_reset_miscellaneous'] ) && $this->miscellaneous ) {
 			$before_reset = get_option( 'search_anything_anywhere_miscellaneous_options', array() );
 			$this->miscellaneous->reset_options();
 			$after_reset   = get_option( 'search_anything_anywhere_miscellaneous_options' );
 			$reset_message = 'Miscellaneous settings reset to defaults successfully.';
-			Search_Anything_Anywhere::debug_log( 'reset_options', 'Before Miscellaneous reset: ' . json_encode( $before_reset ) );
-			Search_Anything_Anywhere::debug_log( 'reset_options', 'After Miscellaneous reset: ' . json_encode( $after_reset ) );
 		} elseif ( isset( $_POST['search_anything_anywhere_reset_all'] ) ) {
 			if ( $this->general ) {
 				$before_reset_general = $before_general_settings;
-				Search_Anything_Anywhere::debug_log( 'reset_options', 'Before All reset - General: ' . json_encode( $before_reset_general ) );
 				$this->general->reset_options();
 				$after_reset_general = get_option( 'search_anything_anywhere_general_options' );
-				Search_Anything_Anywhere::debug_log( 'reset_options', 'After All reset - General: ' . json_encode( $after_reset_general ) );
 			}
 
 			if ( $this->display ) {
 				$before_reset_display = get_option( 'search_anything_anywhere_display_options', array() );
 				$this->display->reset_options();
 				$after_reset_display = get_option( 'search_anything_anywhere_display_options' );
-				Search_Anything_Anywhere::debug_log( 'reset_options', 'Before All reset - Display: ' . json_encode( $before_reset_display ) );
-				Search_Anything_Anywhere::debug_log( 'reset_options', 'After All reset - Display: ' . json_encode( $after_reset_display ) );
 			}
 
 			if ( $this->taxonomies ) {
@@ -317,18 +293,12 @@ class Search_Anything_Anywhere_Options {
 				$this->taxonomies->reset_options();
 				$after_reset_filters  = get_option( 'search_anything_anywhere_taxonomy_filters' );
 				$after_reset_priority = get_option( 'search_anything_anywhere_taxonomy_priority' );
-				Search_Anything_Anywhere::debug_log( 'reset_options', 'Before All reset - Filters: ' . json_encode( $before_reset_filters ) );
-				Search_Anything_Anywhere::debug_log( 'reset_options', 'Before All reset - Priority: ' . json_encode( $before_reset_priority ) );
-				Search_Anything_Anywhere::debug_log( 'reset_options', 'After All reset - Filters: ' . json_encode( $after_reset_filters ) );
-				Search_Anything_Anywhere::debug_log( 'reset_options', 'After All reset - Priority: ' . json_encode( $after_reset_priority ) );
 			}
 
 			if ( $this->miscellaneous ) {
 				$before_reset_miscellaneous = get_option( 'search_anything_anywhere_miscellaneous_options', array() );
 				$this->miscellaneous->reset_options();
 				$after_reset_miscellaneous = get_option( 'search_anything_anywhere_miscellaneous_options' );
-				Search_Anything_Anywhere::debug_log( 'reset_options', 'Before All reset - Miscellaneous: ' . json_encode( $before_reset_miscellaneous ) );
-				Search_Anything_Anywhere::debug_log( 'reset_options', 'After All reset - Miscellaneous: ' . json_encode( $after_reset_miscellaneous ) );
 			}
 
 			$reset_message = 'All settings reset to defaults successfully.';
@@ -339,12 +309,10 @@ class Search_Anything_Anywhere_Options {
 			$after_general_settings = get_option( 'search_anything_anywhere_general_options', array() );
 			if ( ! empty( $after_general_settings['enable_friendly_urls'] ) ) {
 				set_transient( 'search_anything_anywhere_flush_permalinks', true, DAY_IN_SECONDS );
-				Search_Anything_Anywhere::debug_log( 'reset_options', 'Friendly URLs enabled after reset, set flush permalinks transient' );
 			}
 		}
 
 		if ( $reset_message ) {
-			Search_Anything_Anywhere::debug_log( 'reset_options', $reset_message );
 			delete_option( 'search_anything_anywhere_general_options_cache' );
 			delete_option( 'search_anything_anywhere_display_settings_cache' );
 			delete_option( 'search_anything_anywhere_taxonomy_filters_cache' );
@@ -365,9 +333,9 @@ class Search_Anything_Anywhere_Options {
 				60
 			);
 
-			$current_tab     = isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ? '&tab=' . sanitize_text_field( wp_unslash( $_GET['tab'] ) ) : '';
+			$current_tab     = '&tab=' . $this->active_tab;
 			$reset_all_param = $reset_all ? '&reset-all=true' : '';
-			wp_redirect( admin_url( 'options-general.php?page=search-anything-anywhere-settings' . $current_tab . '&reset-tab=true' . $reset_all_param ) );
+			wp_safe_redirect( admin_url( 'options-general.php?page=search-anything-anywhere-settings' . $current_tab . '&reset-tab=true' . $reset_all_param ) );
 			exit;
 		}
 	}
@@ -395,14 +363,13 @@ class Search_Anything_Anywhere_Options {
 		}
 
 		if ( self::TAB_GENERAL === $this->active_tab ) {
-			Search_Anything_Anywhere::debug_log( 'render_page', 'Rendering General tab with options: ' . json_encode( get_option( 'search_anything_anywhere_general_options' ) ) );
+			// Render General tab
 		} elseif ( self::TAB_DISPLAY === $this->active_tab ) {
-			Search_Anything_Anywhere::debug_log( 'render_page', 'Rendering Display tab with options: ' . json_encode( get_option( 'search_anything_anywhere_display_options' ) ) );
+			// Render Display tab
 		} elseif ( self::TAB_TAXONOMIES === $this->active_tab ) {
-			Search_Anything_Anywhere::debug_log( 'render_page', 'Rendering Taxonomies tab - Filters: ' . json_encode( get_option( 'search_anything_anywhere_taxonomy_filters' ) ) );
-			Search_Anything_Anywhere::debug_log( 'render_page', 'Rendering Taxonomies tab - Priority: ' . json_encode( get_option( 'search_anything_anywhere_taxonomy_priority' ) ) );
+			// Render Taxonomies tab
 		} elseif ( self::TAB_MISCELLANEOUS === $this->active_tab ) {
-			Search_Anything_Anywhere::debug_log( 'render_page', 'Rendering Miscellaneous tab with options: ' . json_encode( get_option( 'search_anything_anywhere_miscellaneous_options' ) ) );
+			// Render Miscellaneous tab
 		}
 
 		?>
@@ -463,6 +430,5 @@ class Search_Anything_Anywhere_Options {
 			</div>
 		</div>
 		<?php
-		Search_Anything_Anywhere::debug_log( 'render_page', 'Options page rendered' );
 	}
 }

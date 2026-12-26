@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import { __ } from '@wordpress/i18n';
 import { addFilter } from '@wordpress/hooks';
 import { registerBlockType, createBlock } from '@wordpress/blocks';

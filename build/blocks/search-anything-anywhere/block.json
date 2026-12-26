@@ -6,17 +6,9 @@
   "category": "widgets",
   "icon": "search",
   "description": "A Search Anything Anywhere form with advanced filtering options.",
-  "keywords": [
-    "search",
-    "search-anything-anywhere",
-    "form"
-  ],
+  "keywords": ["search", "search-anything-anywhere", "form"],
   "supports": {
-    "align": [
-      "left",
-      "center",
-      "right"
-    ],
+    "align": ["left", "center", "right"],
     "html": false,
     "inserter": true
   },
@@ -28,5 +20,5 @@
   },
   "textdomain": "search-anything-anywhere",
   "editorScript": "search-anything-anywhere-search-block",
-  "style": "search-anything-anywhere-search-block-style"
+  "editorStyle": "search-anything-anywhere-search-block-style"
 }
